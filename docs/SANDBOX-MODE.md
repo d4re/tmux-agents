@@ -84,7 +84,7 @@ an older sandbox needs `agent-rebuild`.
 repo         = "/Users/me/dev/Chatbot/aiop-compliance-gateway-service"
 sandbox      = true
 # All optional:
-sbx_workload = "shell"                     # default; or a v3 workload kit ref
+sbx_workload = "sbx/shell:1.1.0"           # default (pinned); or a v3 workload kit ref
 sbx_kits     = ["git+https://github.com/rmabon/dotfiles.git#ref=master"]  # v3 mixins: dirs, ZIPs, OCI refs, git URLs
 sbx_mounts   = ["~/.kube:ro", "~/.databricks"]         # extra workspaces, ":ro" honored
 sbx_memory   = "8g"                        # passed as `-m`; sbx default is 50% of host RAM
@@ -225,9 +225,12 @@ sbx create --name <project> [-m <sbx_memory>] \
   <sbx_workload> <repo> <sbx_mounts…>
 ```
 
-- **Workload** (`sbx_workload`, default `shell`): Docker's Debian 13 shell
-  workload (docker engine, git, gh, uv, python, socat for the ssh-agent
-  forwarder). Exactly one per composition. A project that needs a heavier
+- **Workload** (`sbx_workload`, default `sbx/shell:1.1.0`): Docker's
+  Debian 13 shell workload (docker engine, git, gh, uv, python, socat for
+  the ssh-agent forwarder). Exactly one per composition. Pinned by tag in
+  `config.DEFAULT_SBX_WORKLOAD`, like the agent mixins: bare `shell`
+  resolves to `sbx/shell:latest`, whose base changes between creates
+  (1.1.0 dropped node and gcc). A project that needs a heavier
   base can point this at its own v3 workload kit, but the three migrated
   projects all fit in a *mixin* on `shell` (kubectl, node, mark, d2,
   databricks CLI … baked by the mixin's `spec.dockerfile` recipe).

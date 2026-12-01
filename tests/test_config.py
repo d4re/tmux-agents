@@ -600,7 +600,8 @@ def test_sbx_keys_parsed(tmp_path):
 
 def test_sbx_defaults_when_absent(tmp_path):
     p = config.load(_sandbox_toml(tmp_path))["sbxproj"]
-    assert p.sbx_workload == "shell"
+    assert p.sbx_workload == config.DEFAULT_SBX_WORKLOAD
+    assert p.sbx_workload.startswith("sbx/shell:")
     assert p.sbx_kits == ()
     assert p.sbx_mounts == ()
     assert p.sbx_memory is None
