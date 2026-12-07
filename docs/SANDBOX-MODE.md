@@ -297,8 +297,10 @@ occasional corrupted-sandbox reset or sbx upgrade that demands it.
 <name>`; verified on 0.55.0). sbx exposes neither value nor source
 (`secret ls --json` says only `(stored)`), so a recreate can't carry them:
 after `agent-rebuild` (or a restore that recreated a deleted sandbox)
-re-run each one, e.g. `sbx secret set github --sandbox <name> --command
-'gh auth token'`. Global secrets are unaffected.
+re-run each one. Global secrets are unaffected — which is why GitHub
+auth is a **global** `--command` secret (setup step 4): it survives every
+rebuild, refreshes from the host's `gh` login (55-minute cache), and the
+VM only ever sees the proxy-managed `GH_TOKEN` placeholder.
 
 ### Agent state on persistent volumes
 
@@ -393,8 +395,10 @@ hostnames (`{name}.sbx`); `agent-vscode` runs
 2. `sbx login` (free Docker account; re-login every ~2 weeks — surfaced by
    the error taxonomy whenever it lapses).
 3. `sbx daemon start -d --policy balanced`.
-4. Secrets: `gh auth token | sbx secret set github` (required for private
-   kit repos), `sbx secret set anthropic --oauth` (or `/login` inside the
+4. Secrets: `sbx secret set github --command 'gh auth token'` (global, so
+   `sbx rm` never drops it; refreshed from the host `gh` login; required
+   for private kit repos and for `gh`/git inside sandboxes — sbx does not
+   discover the host login by itself), `sbx secret set anthropic --oauth` (or `/login` inside the
    first claude pane — stores the anthropic OAuth host-side), and
    `sbx secret set openai --oauth` (ChatGPT OAuth for the codex mixin,
    browser flow on the host). No per-sandbox logins.

@@ -276,15 +276,17 @@ One-time host setup (checked by preflight, not automated): install sbx
 (unpack the release tarball, symlink `bin/sbx` into `~/.local/bin`),
 `sbx login` (re-login every ~2 weeks — surfaced by the error messages when
 it lapses), `sbx daemon start -d --policy balanced`, `sbx setup ssh`,
-`gh auth token | sbx secret set github` for private kit repos, and the two
+`sbx secret set github --command 'gh auth token'` (global — GitHub auth for
+`gh`/git in every sandbox and for private kit repos, refreshed from the
+host login), and the two
 agent logins — `sbx secret set anthropic --oauth` (or `/login` in the first
 claude pane) and `sbx secret set openai --oauth` (ChatGPT, for the codex
 slot). Both are stored on the host; no sandbox ever needs a login. The
 first sandbox created with the agent mixins also needs their credential
 binding approved, which sbx only asks for interactively: `agent-new` fails
-with the exact `sbx create …` to run once in a terminal. Sandbox-scoped
-secrets (`sbx secret set … --sandbox <name>`) are deleted by `sbx rm`, so
-re-set them after an `agent-rebuild`.
+with the exact `sbx create …` to run once in a terminal. Keep secrets
+global: sandbox-scoped ones (`--sandbox <name>`) are deleted by `sbx rm`,
+so every `agent-rebuild` would drop them.
 Optionally `sbx skills import` to seed the shared skills store.
 
 On Linux and WSL2, use the Linux release tarball (`install.sh` puts it under

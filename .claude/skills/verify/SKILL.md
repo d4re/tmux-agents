@@ -44,7 +44,7 @@ make conf-sync    # cp to ~/.config/tmux-agents/ + source-file on the live serve
 ```
 
 If a command still behaves like old code after reinstall, read the installed
-copy at `~/.local/share/uv/tools/tmux-agents/lib/python3.12/site-packages/tmux_agents/`
+copy at `~/.local/share/uv/tools/tmux-agents/lib/python3.*/site-packages/tmux_agents/`
 to confirm before debugging elsewhere.
 
 ## 4. Drive it on a scratch server, not the user's session
