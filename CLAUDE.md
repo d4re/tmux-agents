@@ -72,7 +72,7 @@ uv tool install --reinstall --no-cache .   # = make reinstall
 uv's build cache and silently ship old code, even when the source changed.
 Don't use `--force` either — same hazard. If an installed command still
 behaves like the old code after a reinstall, read
-`~/.local/share/uv/tools/tmux-agents/lib/python3.12/site-packages/tmux_agents/commands/<cmd>.py`
+`~/.local/share/uv/tools/tmux-agents/lib/python3.*/site-packages/tmux_agents/commands/<cmd>.py`
 directly to confirm the install is the culprit before debugging elsewhere.
 
 Also check `which -a agent-overview` (any entry point): a stray
