@@ -17,6 +17,7 @@ import logging
 import re
 import shlex
 import subprocess
+import sys
 import time
 from importlib import resources
 from pathlib import Path, PurePosixPath
@@ -30,6 +31,10 @@ INSTALL_HINT = (
     "sbx is not installed — unpack DockerSandboxes-darwin.tar.gz from "
     "github.com/docker/sbx-releases under ~/.local/share/docker-sandboxes/<ver>/ "
     "and symlink bin/sbx into ~/.local/bin (keep libexec/ next to the binary)"
+    if sys.platform == "darwin"
+    else "sbx is not installed — unpack DockerSandboxes-linux-<arch>.tar.gz from "
+    "github.com/docker/sbx-releases, run its docker-sbx/install.sh (installs "
+    "to ~/.docker/sbx) and symlink ~/.docker/sbx/bin/sbx into ~/.local/bin"
 )
 LOGIN_HINT = "sbx session expired or missing — run: sbx login"
 DAEMON_HINT = "sbx daemon is not running — run: sbx daemon start -d --policy balanced"
@@ -299,8 +304,8 @@ def is_present(name: str) -> bool:
 # `hub.docker.com/r/sbx/{claude,codex}-mixin/tags`). Each mixin carries its
 # agent's proxy-managed credential (anthropic / openai OAuth bound on the
 # HOST via `sbx secret set`), so a fresh sandbox needs no in-VM login.
-CLAUDE_MIXIN = "sbx/claude-mixin:2.1.332"
-CODEX_MIXIN = "sbx/codex-mixin:0.171.0"
+CLAUDE_MIXIN = "sbx/claude-mixin:2.1.337"
+CODEX_MIXIN = "sbx/codex-mixin:0.174.0"
 
 
 def state_kit() -> Path:
@@ -323,13 +328,34 @@ def create_argv(proj: Project) -> list[str]:
     return argv
 
 
+# sbx (0.55) prints this on stderr — and still exits 0 — when an agent
+# mixin's credential (anthropic, openai, …) has no host-side binding: the
+# sandbox comes up, but the agent has no login.
+_NO_BINDING_RE = re.compile(r"no binding authorizes (\S+)")
+
+
 def _create(proj: Project) -> None:
     """Run `sbx create` for the project. Caller MUST hold the project's
-    `sbx_create_lock`."""
+    `sbx_create_lock`.
+
+    Credential bindings are approved interactively (the first create with a
+    new agent mixin asks), and this runs with stdin closed, so sbx skips the
+    prompt and creates a sandbox whose agent can't authenticate. That
+    sandbox is removed again — otherwise every later `ensure_up` would find
+    it present and reuse it — and the error carries the exact command to
+    run once in a terminal; the sandbox it creates is then picked up as-is."""
     name = proj.sandbox_name
     argv = create_argv(proj)
     logger.info("creating sandbox %r: sbx %s", name, " ".join(argv))
-    _check(_run(argv, timeout=CREATE_TIMEOUT), f"create {name!r}")
+    r = _check(_run(argv, timeout=CREATE_TIMEOUT), f"create {name!r}")
+    unbound = _NO_BINDING_RE.findall(r.stderr or "")
+    if unbound:
+        _rm(name)
+        raise SandboxError(
+            f"sbx has no credential binding for {', '.join(unbound)}, so the "
+            f"agent in sandbox {name!r} could not log in — run this once in a "
+            f"terminal and approve the binding: sbx {shlex.join(argv)}"
+        )
     if not is_present(name):
         raise SandboxError(f"sbx create ran but sandbox {name!r} is not present")
 
