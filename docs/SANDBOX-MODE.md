@@ -394,7 +394,11 @@ hostnames (`{name}.sbx`); `agent-vscode` runs
    issues).
 2. `sbx login` (free Docker account; re-login every ~2 weeks — surfaced by
    the error taxonomy whenever it lapses).
-3. `sbx daemon start -d --policy balanced`.
+3. `sbx daemon start -d --policy balanced`, and
+   `sbx settings set ssh.agentForwardingEnabled true` + `sbx daemon restart`:
+   the state kit declares `ssh-agent@1`, and with forwarding off sbx 0.55
+   refuses the whole create ("ssh-agent@1 is not available on this host").
+   Sandboxes can then list/sign with host agent keys, never extract them.
 4. Secrets: `sbx secret set github --command 'gh auth token'` (global, so
    `sbx rm` never drops it; refreshed from the host `gh` login; required
    for private kit repos and for `gh`/git inside sandboxes — sbx does not

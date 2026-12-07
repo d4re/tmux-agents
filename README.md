@@ -276,6 +276,9 @@ One-time host setup (checked by preflight, not automated): install sbx
 (unpack the release tarball, symlink `bin/sbx` into `~/.local/bin`),
 `sbx login` (re-login every ~2 weeks — surfaced by the error messages when
 it lapses), `sbx daemon start -d --policy balanced`, `sbx setup ssh`,
+`sbx settings set ssh.agentForwardingEnabled true` + `sbx daemon restart`
+(the state kit requires the ssh-agent relay; with forwarding off, sbx 0.55
+refuses every create with "ssh-agent@1 is not available on this host"),
 `sbx secret set github --command 'gh auth token'` (global — GitHub auth for
 `gh`/git in every sandbox and for private kit repos, refreshed from the
 host login), and the two
