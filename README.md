@@ -226,7 +226,7 @@ default) + Docker's published agent mixins **pinned by tag**
 repo         = "/Users/you/dev/gateway-service"
 sandbox      = true
 # All optional:
-sbx_workload = "shell"                # default; or a v3 workload kit (dir / OCI ref)
+sbx_workload = "sbx/shell:1.1.0"      # default (pinned); or a v3 workload kit (dir / OCI ref)
 sbx_kits     = ["/Users/you/dev/gateway-service/.devcontainer/sbx/kit",
                 "git+https://github.com/you/dotfiles.git#ref=main"]  # v3 mixins
 sbx_mounts   = ["~/.kube:ro", "~/.databricks"]       # extra host dirs, ":ro" honored

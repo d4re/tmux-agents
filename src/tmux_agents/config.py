@@ -46,7 +46,11 @@ _CONTAINER_BODY_WITH_FORWARD_TMPL = (
 _CONTAINER_BODY_NO_FORWARD_TMPL = "'cd {{workdir}} && exec {exe}{{resume_args}}'"
 # Stock sbx shell workload (Debian, docker engine, git/gh/uv) — agents come
 # from mixins, so every sandbox is "workload + claude + codex mixins".
-DEFAULT_SBX_WORKLOAD = "shell"
+# Pinned by tag like the agent mixins (sandbox.CLAUDE_MIXIN): bare `shell`
+# resolves to sbx/shell:latest, whose base changes between creates (1.1.0
+# dropped node and gcc). Bump deliberately (tags:
+# `hub.docker.com/r/sbx/shell/tags`).
+DEFAULT_SBX_WORKLOAD = "sbx/shell:1.1.0"
 
 # `sbx exec` auto-starts a stopped sandbox and forwards TMUX_PANE, so the
 # state pipeline works unchanged; only the daemon must already run. No SSH

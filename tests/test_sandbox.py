@@ -231,12 +231,15 @@ def test_ensure_up_creates_with_full_argv(runs, tmp_state_dir, tmp_path):
     assert runs.calls[1]["timeout"] == sandbox.CREATE_TIMEOUT
 
 
-def test_default_workload_is_stock_shell(tmp_path):
+def test_default_workload_is_pinned_stock_shell(tmp_path):
     from tmux_agents.config import Project
 
     proj = Project(name="acg", repo=tmp_path, exec_cmd="x", sandbox=True)
     argv = sandbox.create_argv(proj)
-    assert argv[-2:] == ["shell", str(tmp_path)]
+    workload = argv[-2]
+    assert workload.startswith("sbx/shell:")
+    assert workload != "sbx/shell:latest"
+    assert argv[-1] == str(tmp_path)
 
 
 def test_agent_mixins_are_pinned():
