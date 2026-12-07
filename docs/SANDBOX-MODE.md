@@ -199,7 +199,14 @@ check-then-create race that this module must not copy.
   `sbx create` runs with stdin closed (prompt → immediate failure →
   logged remediation) after the login/daemon preflight above. First-time
   kit approvals (credential bindings, kit trust) are documented as a
-  one-time interactive `sbx create` per new kit — not machinery. The
+  one-time interactive `sbx create` per new kit — not machinery. One
+  approval does NOT fail fast: since 0.55 (also with `--no-input`) a create
+  whose agent mixin has no credential binding exits 0 with "no binding
+  authorizes <service>" on stderr and an agent that can't log in.
+  `sandbox._create` treats that note as a failure: it removes the fresh
+  sandbox (so the next `ensure_up` retries rather than reusing it) and
+  raises with the exact `sbx create …` to run once in a terminal — the
+  sandbox that interactive run creates is then adopted as-is. The
   no-`credentials[]` rule for kits (upstream #344) stays a documented
   rule; it is unenforceable by us either way.
 
@@ -285,6 +292,13 @@ toolchain update — the main recurring trigger), the pinned agent mixins,
 fixed at creation; a secret added later never reaches existing sandboxes —
 upstream #477 makes even sandbox-scoped updates unreliable), and the
 occasional corrupted-sandbox reset or sbx upgrade that demands it.
+
+**`sbx rm` deletes sandbox-scoped secrets** (`sbx secret set … --sandbox
+<name>`; verified on 0.55.0). sbx exposes neither value nor source
+(`secret ls --json` says only `(stored)`), so a recreate can't carry them:
+after `agent-rebuild` (or a restore that recreated a deleted sandbox)
+re-run each one, e.g. `sbx secret set github --sandbox <name> --command
+'gh auth token'`. Global secrets are unaffected.
 
 ### Agent state on persistent volumes
 
@@ -430,7 +444,15 @@ from the mixins, and project tools go into the project mixin's recipe:
   default; review before upgrading past 0.38.
 - Kits and SSH are experimental. Pin the sbx version in the docs and treat
   upgrades as events: 0.51 broke every v2 kit (v3 only with the published
-  agent kits), 0.54 needs `sbx setup ssh` re-run.
+  agent kits), 0.54 needs `sbx setup ssh` re-run. **Current: v0.55.0**
+  (2026-12-07). 0.55 stops reading the `DOCKER_SANDBOXES_*` setting env
+  vars (`sbx settings set` instead), makes plain `sbx rm` refuse a running
+  sandbox (we always pass `--force`), substitutes custom secrets only into
+  bound/default auth headers (built-in service secrets exempt), and refuses
+  workspaces/mounts overlapping sbx's own config/state or credential dirs
+  (`mounts.allowSensitiveState`). Sandboxes created before v3 kits (agent
+  `claude` in `sbx ls`) must be recreated — their v2 project kits no
+  longer compose.
 - **Stale workspace entries** (observed on v0.42.0; **gone in v0.49.2**, re-tested 2026-10-23).
   sbx serves the workspace through its own virtiofs server (sailor), not
   Apple's. If anything in the guest looks a path up before the host creates
@@ -451,8 +473,8 @@ from the mixins, and project tools go into the project mixin's recipe:
   `{"sandboxes": [...]}`. `sandbox.status` accepts both.
 - Multiple agents' OAuth bindings per sandbox: solved upstream by the
   published `sbx/claude-mixin` + `sbx/codex-mixin` (docker/sbx-releases#823).
-- **#791** (open) — sandbox DNS answers SERVFAIL for SRV/TXT; the reason
-  this setup tracks 0.55 release candidates.
+- **#791** — sandbox DNS answered SERVFAIL for SRV/TXT; the reason this
+  setup tracked 0.55 release candidates until 0.55.0 shipped.
 
 ## Implementation order
 

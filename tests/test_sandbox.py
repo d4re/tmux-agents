@@ -289,6 +289,49 @@ def test_ensure_up_raises_when_create_leaves_nothing(runs, tmp_state_dir, tmp_pa
         sandbox.ensure_up(_proj(tmp_path))
 
 
+_NO_BINDING = (
+    "Note: no binding authorizes anthropic — the credential was not "
+    "injected. Create a binding (re-run interactively, or edit "
+    "~/.config/sbx/credentials.yaml) to use it.\n"
+)
+
+
+def test_create_without_credential_binding_removes_and_raises(
+    runs, tmp_state_dir, tmp_path
+):
+    """sbx 0.55 creates a sandbox even when no credential binding
+    authorizes an agent mixin's service — exit 0, a note on stderr, and an
+    agent with no login. Fail the create (and drop the unusable sandbox so
+    the next ensure_up retries) with the exact command to run interactively."""
+    runs.queue.extend(
+        [
+            _result(stdout=""),  # is_present → no
+            _result(rc=0, stderr=_NO_BINDING),  # create
+            _result(rc=0),  # rm --force
+        ]
+    )
+    with pytest.raises(sandbox.SandboxError) as ex:
+        sandbox.ensure_up(_proj(tmp_path))
+    msg = str(ex.value)
+    assert "anthropic" in msg
+    assert "sbx create --name acg" in msg
+    assert runs.calls[2]["argv"] == ["sbx", "rm", "--force", "acg"]
+
+
+def test_create_binding_check_lists_every_unbound_service(
+    runs, tmp_state_dir, tmp_path
+):
+    runs.queue.extend(
+        [
+            _result(stdout=""),
+            _result(rc=0, stderr=_NO_BINDING + _NO_BINDING.replace("anthropic", "openai")),
+            _result(rc=0),
+        ]
+    )  # fmt: skip
+    with pytest.raises(sandbox.SandboxError, match="anthropic, openai"):
+        sandbox.ensure_up(_proj(tmp_path))
+
+
 def test_remove_uses_force(runs):
     """Bare `sbx rm` prompts for confirmation — a hang in a worker."""
     runs.queue.append(_result(rc=0))

@@ -217,7 +217,7 @@ all, it falls back to creating the worktree from HEAD (with a warning).
 Sandboxes](https://github.com/docker/sbx-releases) microVM — its own kernel,
 its own Docker daemon, host-enforced deny-by-default egress, and both
 agents' logins proxy-injected by the host (the agent can spend them but
-never read them). Requires **sbx >= 0.51** (v3 kits). The full design,
+never read them). Requires **sbx >= 0.51** (v3 kits); tested on 0.55.0. The full design,
 threat model, and honest limits live in `docs/SANDBOX-MODE.md`.
 
 Every sandbox is composed the same way: a v3 **workload** (`shell` by
@@ -279,7 +279,12 @@ it lapses), `sbx daemon start -d --policy balanced`, `sbx setup ssh`,
 `gh auth token | sbx secret set github` for private kit repos, and the two
 agent logins — `sbx secret set anthropic --oauth` (or `/login` in the first
 claude pane) and `sbx secret set openai --oauth` (ChatGPT, for the codex
-slot). Both are stored on the host; no sandbox ever needs a login.
+slot). Both are stored on the host; no sandbox ever needs a login. The
+first sandbox created with the agent mixins also needs their credential
+binding approved, which sbx only asks for interactively: `agent-new` fails
+with the exact `sbx create …` to run once in a terminal. Sandbox-scoped
+secrets (`sbx secret set … --sandbox <name>`) are deleted by `sbx rm`, so
+re-set them after an `agent-rebuild`.
 Optionally `sbx skills import` to seed the shared skills store.
 
 On Linux and WSL2, use the Linux release tarball (`install.sh` puts it under
