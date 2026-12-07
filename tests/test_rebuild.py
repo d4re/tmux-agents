@@ -289,7 +289,7 @@ def test_worker_rebuilds_then_resumes_each_pane(monkeypatch, tmp_state_dir):
     assert rebuilt == [("cd /r && devcontainer up --workspace-folder .", True)]
     # Final respawns target the %-prefixed pane ids and inject --resume when present.
     final = io.respawns[-2:]
-    assert ("%23", "claude --resume sess-1") in final
+    assert ("%23", "claude --resume sess-1 || claude") in final
     assert ("%24", "claude") in final
     # Every pane ends in STARTING.
     assert io.states[-2:] == [("23", phase.STARTING), ("24", phase.STARTING)]
@@ -387,8 +387,8 @@ def test_worker_respawns_every_live_slot_kind_matched(monkeypatch, tmp_state_dir
 
     assert rc == 0
     final = io.respawns[-2:]
-    assert ("%23", "claude --resume s1") in final
-    assert ("%24", "codex resume s2") in final
+    assert ("%23", "claude --resume s1 || claude") in final
+    assert ("%24", "codex resume s2 || codex") in final
     assert io.states[-2:] == [("23", phase.STARTING), ("24", phase.STARTING)]
 
 
@@ -472,7 +472,7 @@ def test_worker_codex_hooks_failure_is_nonfatal(monkeypatch, tmp_state_dir):
 
     assert rc == 0
     final = io.respawns[-1:]
-    assert ("%23", "claude --resume sess-1") in final
+    assert ("%23", "claude --resume sess-1 || claude") in final
 
 
 # ---- CLI dispatch ----
@@ -619,8 +619,8 @@ def test_sandbox_worker_recreates_and_resumes_every_slot(monkeypatch, tmp_state_
 
     assert rc == 0
     assert calls.order == ["daemon", "recreate", "hooks"]
-    assert ("%23", "claude --resume sess-1") in io.respawns
-    assert any(p == "%30" and "c-sess" in c for p, c in io.respawns)
+    assert ("%23", "claude --resume sess-1 || claude") in io.respawns
+    assert ("%30", "codex resume c-sess || codex") in io.respawns
     # Mapping ids are left alone — nothing went stale.
     fresh = windows_mod.read_mapping("@7")
     assert [s.session_id for s in fresh.agents] == ["sess-1", "c-sess"]
